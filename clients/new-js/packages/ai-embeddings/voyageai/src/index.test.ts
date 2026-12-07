@@ -103,4 +103,26 @@ describe("VoyageAIEmbeddingFunction", () => {
       });
     }
   }
+
+  const liveOptionsTest =
+    "should generate contextualized embeddings and smaller dimensions";
+  if (!process.env.VOYAGE_API_KEY) {
+    it.skip(liveOptionsTest, () => {});
+  } else {
+    it(liveOptionsTest, async () => {
+      const contextual = new VoyageAIEmbeddingFunction({
+        modelName: "voyage-context-4",
+      });
+      const documents = await contextual.generate(["Paris is in France."]);
+      const queries = await contextual.generateForQueries(["Where is Paris?"]);
+      expect(documents[0]).toHaveLength(1024);
+      expect(queries[0]).toHaveLength(1024);
+
+      const small = new VoyageAIEmbeddingFunction({
+        modelName: MODEL,
+        outputDimension: 256,
+      });
+      expect((await small.generate(["hello"]))[0]).toHaveLength(256);
+    });
+  }
 });

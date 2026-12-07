@@ -23,6 +23,13 @@
     "truncation": {
       "type": "boolean",
       "description": "Parameter truncation for the voyageai embedding function"
+    },
+    "output_dimension": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Number of dimensions of the embeddings: 256, 512, 1024 or 2048 for the models that support it. Omitted to use the model default."
     }
   },
   "required": [

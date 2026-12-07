@@ -2,7 +2,7 @@
   "name": "@chroma-core/voyageai",
   "version": "0.1.9",
   "private": false,
-  "description": "Voyage AI embedding provider for Chroma",
+  "description": "Voyage AI by MongoDB embedding provider for Chroma",
   "main": "dist/cjs/voyageai.cjs",
   "types": "dist/voyageai.d.ts",
   "module": "dist/voyageai.legacy-esm.js",
@@ -44,7 +44,8 @@
   },
   "dependencies": {
     "@chroma-core/ai-embeddings-common": "workspace:^",
-    "voyageai": "^0.0.4"
+    "@huggingface/transformers": "^3.8.0",
+    "voyageai": "^0.6.1"
   },
   "engines": {
     "node": ">=20"
