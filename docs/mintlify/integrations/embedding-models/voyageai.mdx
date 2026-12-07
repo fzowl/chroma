@@ -1,19 +1,23 @@
 ---
-title: VoyageAI
+title: Voyage AI by MongoDB
 ---
 
-Chroma also provides a convenient wrapper around VoyageAI's embedding API. This embedding function runs remotely on VoyageAI's servers, and requires an API key. You can get an API key by signing up for an account at [VoyageAI](https://dash.voyageai.com/).
+Chroma provides a convenient wrapper around Voyage AI by MongoDB's embedding API. This embedding function runs remotely on Voyage AI's servers, and requires an API key. You can get an API key by signing up for an account at [Voyage AI](https://dash.voyageai.com/).
+
+Set the key as the `VOYAGE_API_KEY` environment variable. Keys that start with `al-` use the MongoDB Atlas host (`https://ai.mongodb.com/v1`), all other keys use `https://api.voyageai.com/v1`. The official `voyageai` SDK picks the host for you, so no extra configuration is needed.
 
 <Tabs>
 <Tab title="Python" icon="python">
 
-This embedding function relies on the `voyageai` python package, which you can install with `pip install voyageai`.
+This embedding function relies on the `voyageai` python package, which you can install with `pip install "voyageai>=0.6.1"`.
 
 ```python
 import chromadb.utils.embedding_functions as embedding_functions
-voyageai_ef  = embedding_functions.VoyageAIEmbeddingFunction(api_key="YOUR_API_KEY",  model_name="voyage-3-large")
+voyageai_ef = embedding_functions.VoyageAIEmbeddingFunction(model_name="voyage-4")
 voyageai_ef(input=["document1","document2"])
 ```
+
+The key is read from `VOYAGE_API_KEY`. You can name another environment variable with `api_key_env_var`. Pass `model_name` explicitly: if you leave it out the function falls back to `voyage-large-2` and emits a `DeprecationWarning`.
 
 </Tab>
 <Tab title="TypeScript" icon="js">
@@ -24,12 +28,11 @@ voyageai_ef(input=["document1","document2"])
 import { VoyageAIEmbeddingFunction } from "@chroma-core/voyageai";
 
 const embedder = new VoyageAIEmbeddingFunction({
-    apiKey: "apiKey",
-    modelName: "model_name",
+    modelName: "voyage-4",
 });
 
 // use directly
-const embeddings = embedder.generate(["document1", "document2"]);
+const embeddings = await embedder.generate(["document1", "document2"]);
 
 // pass documents to query for .add and .query
 const collection = await client.createCollection({
@@ -42,25 +45,110 @@ const collectionGet = await client.getCollection({
 });
 ```
 
+The key is read from `VOYAGE_API_KEY`. You can name another environment variable with `apiKeyEnvVar`, or pass `apiKey` directly.
+
 </Tab>
 </Tabs>
+
+### Models
+
+| Model | Context length | Default dimension | Dimensions | Max tokens per request |
+|---|---|---|---|---|
+| `voyage-4-large` | 32K | 1024 | 256, 512, 1024, 2048 | 120K |
+| `voyage-4` | 32K | 1024 | 256, 512, 1024, 2048 | 320K |
+| `voyage-4-lite` | 32K | 1024 | 256, 512, 1024, 2048 | 1M |
+| `voyage-code-4` | 32K | 1024 | 256, 512, 1024, 2048 | not documented |
+| `voyage-3-large` | 32K | 1024 | 256, 512, 1024, 2048 | 120K |
+| `voyage-3.5` | 32K | 1024 | 256, 512, 1024, 2048 | 320K |
+| `voyage-3.5-lite` | 32K | 1024 | 256, 512, 1024, 2048 | 1M |
+| `voyage-code-3` | 32K | 1024 | 256, 512, 1024, 2048 | 120K |
+| `voyage-finance-2` | 32K | 1024 | 1024 | 120K |
+| `voyage-law-2` | 16K | 1024 | 1024 | 120K |
+
+Older models such as `voyage-large-2` still work. See the Voyage AI [embeddings documentation](https://docs.voyageai.com/docs/embeddings) for the complete list.
+
+### Smaller embeddings
+
+The models with several dimensions are Matryoshka models. Set `output_dimension` (`outputDimension` in TypeScript) to 256, 512, 1024 or 2048 to get smaller vectors. If you leave it out, the model default applies. The dimension is part of the collection configuration and cannot be changed later.
+
+<CodeGroup>
+
+```python Python
+voyageai_ef = embedding_functions.VoyageAIEmbeddingFunction(
+    model_name="voyage-4-large",
+    output_dimension=256,
+)
+```
+
+```typescript TypeScript
+const embedder = new VoyageAIEmbeddingFunction({
+    modelName: "voyage-4-large",
+    outputDimension: 256,
+});
+```
+
+</CodeGroup>
+
+### Batching
+
+A Voyage AI request holds at most 1000 inputs and a model specific number of tokens (see the table above). The embedding function counts tokens with the `voyageai` SDK and splits large inputs into several requests. The embeddings come back in the order of the inputs. A single input larger than the limit is sent on its own. Models that are not in the table use the 120K limit. Token counting loads the tokenizer of the model from the Hugging Face Hub, so the machine needs access to it when you embed more than one input at a time. If the tokenizer cannot be loaded the call fails with the tokenizer error instead of sending requests that may be too large.
+
+### Contextualized models
+
+`voyage-context-4` and `voyage-context-3` embed each document with the help of a context model. Each input string is one document, and it is chunked on the server side. Chroma needs one embedding per input, so each document has to fit in one chunk of 32K tokens: the embedding function raises an error if a document is split into several chunks. Documents are embedded when you add them, queries are embedded as queries when you query the collection.
+
+<CodeGroup>
+
+```python Python
+voyageai_ef = embedding_functions.VoyageAIEmbeddingFunction(
+    model_name="voyage-context-4"
+)
+documents = voyageai_ef(input=["Paris is in France.", "Berlin is in Germany."])
+queries = voyageai_ef.embed_query(input=["Where is Paris?"])
+```
+
+```typescript TypeScript
+const embedder = new VoyageAIEmbeddingFunction({
+    modelName: "voyage-context-4",
+});
+
+const documents = await embedder.generate(["Paris is in France.", "Berlin is in Germany."]);
+const queries = await embedder.generateForQueries(["Where is Paris?"]);
+```
+
+</CodeGroup>
+
+### Multimodal models (Python)
+
+`voyage-multimodal-3.5` and `voyage-multimodal-3` embed text and images into the same space. Images are passed as numpy arrays, and `pillow` has to be installed.
+
+```python
+import numpy as np
+
+voyageai_ef = embedding_functions.VoyageAIEmbeddingFunction(
+    model_name="voyage-multimodal-3.5"
+)
+text_embeddings = voyageai_ef(input=["a red square"])
+image = np.zeros((64, 64, 3), dtype=np.uint8)
+image[:, :, 0] = 255
+image_embeddings = voyageai_ef(input=[image])
+```
 
 ### Multilingual model example
 
 <CodeGroup>
 
 ```python Python
-voyageai_ef  = embedding_functions.VoyageAIEmbeddingFunction(
-    api_key="YOUR_API_KEY",
-    model_name="voyage-3-large"
+voyageai_ef = embedding_functions.VoyageAIEmbeddingFunction(
+    model_name="voyage-4-large"
 )
 
-multilingual_texts  = [
-    'Hello from VoyageAI!', 'مرحباً من VoyageAI!!',
-    'Hallo von VoyageAI!', 'Bonjour de VoyageAI!',
-    '¡Hola desde VoyageAI!', 'Olá do VoyageAI!',
-    'Ciao da VoyageAI!', '您好，来自 VoyageAI！',
-    'कोहिअर से VoyageAI!'
+multilingual_texts = [
+    'Hello from Voyage AI!', 'مرحباً من Voyage AI!!',
+    'Hallo von Voyage AI!', 'Bonjour de Voyage AI!',
+    '¡Hola desde Voyage AI!', 'Olá do Voyage AI!',
+    'Ciao da Voyage AI!', '您好，来自 Voyage AI！',
+    'कोहिअर से Voyage AI!'
 ]
 
 voyageai_ef(input=multilingual_texts)
@@ -68,25 +156,27 @@ voyageai_ef(input=multilingual_texts)
 ```
 
 ```typescript TypeScript
-import { VoyageAIEmbeddingFunction } from "chromadb";
+import { VoyageAIEmbeddingFunction } from "@chroma-core/voyageai";
 
-const embedder = new VoyageAIEmbeddingFunction("apiKey", "voyage-3-large");
+const embedder = new VoyageAIEmbeddingFunction({
+    modelName: "voyage-4-large",
+});
 
-multilingual_texts = [
-    "Hello from VoyageAI!",
-    "مرحباً من VoyageAI!!",
-    "Hallo von VoyageAI!",
-    "Bonjour de VoyageAI!",
-    "¡Hola desde VoyageAI!",
-    "Olá do VoyageAI!",
-    "Ciao da VoyageAI!",
-    "您好，来自 VoyageAI！",
-    "कोहिअर से VoyageAI!",
+const multilingualTexts = [
+    "Hello from Voyage AI!",
+    "مرحباً من Voyage AI!!",
+    "Hallo von Voyage AI!",
+    "Bonjour de Voyage AI!",
+    "¡Hola desde Voyage AI!",
+    "Olá do Voyage AI!",
+    "Ciao da Voyage AI!",
+    "您好，来自 Voyage AI！",
+    "कोहिअर से Voyage AI!",
 ];
 
-const embeddings = embedder.generate(multilingual_texts);
+const embeddings = await embedder.generate(multilingualTexts);
 ```
 
 </CodeGroup>
 
-For further details on VoyageAI's models check the [documentation](https://docs.voyageai.com/docs/introduction) and the [blogs](https://blog.voyageai.com/).
+For further details on Voyage AI's models check the [documentation](https://docs.voyageai.com/docs/introduction) and the [blogs](https://blog.voyageai.com/).
