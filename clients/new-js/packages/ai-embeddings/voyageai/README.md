@@ -1,6 +1,6 @@
-# Voyage AI Embedding Function for Chroma
+# Voyage AI by MongoDB Embedding Function for Chroma
 
-This package provides a Voyage AI embedding provider for Chroma.
+This package provides a Voyage AI by MongoDB embedding provider for Chroma.
 
 ## Installation
 
@@ -17,7 +17,7 @@ import { VoyageAIEmbeddingFunction } from '@chroma-core/voyageai';
 // Initialize the embedder
 const embedder = new VoyageAIEmbeddingFunction({
   apiKey: 'your-api-key', // Or set VOYAGE_API_KEY env var
-  modelName: 'voyage-2',
+  modelName: 'voyage-4',
 });
 
 // Create a new ChromaClient
@@ -52,24 +52,39 @@ Set your Voyage AI API key as an environment variable:
 export VOYAGE_API_KEY=your-api-key
 ```
 
-Get your API key from [Voyage AI](https://www.voyageai.com/).
+Get your API key from [Voyage AI](https://www.voyageai.com/). Keys that start with `al-` use the MongoDB Atlas host (`https://ai.mongodb.com/v1`), all other keys use `https://api.voyageai.com/v1`. The `voyageai` SDK (version 0.6.1 or newer) picks the host for you.
 
 ## Configuration Options
 
 - **apiKey**: Your Voyage AI API key (or set via environment variable)
 - **apiKeyEnvVar**: Environment variable name for API key (default: `VOYAGE_API_KEY`)
 - **modelName**: Model to use for embeddings (required)
+- **inputType**: `document` or `query` (default: none). Contextualized models embed documents when it is not set
+- **truncation**: Whether to truncate inputs that are longer than the context length (default: `true`)
+- **outputDimension**: `256`, `512`, `1024` or `2048` for the models that support several dimensions (default: the model default)
 
 ## Supported Models
 
-Voyage AI offers high-quality embedding models:
+| Model | Context length | Default dimension | Max tokens per request |
+|---|---|---|---|
+| `voyage-4-large` | 32K | 1024 | 120K |
+| `voyage-4` | 32K | 1024 | 320K |
+| `voyage-4-lite` | 32K | 1024 | 1M |
+| `voyage-code-4` | 32K | 1024 | not documented |
+| `voyage-3-large` | 32K | 1024 | 120K |
+| `voyage-3.5` | 32K | 1024 | 320K |
+| `voyage-3.5-lite` | 32K | 1024 | 1M |
+| `voyage-code-3` | 32K | 1024 | 120K |
+| `voyage-finance-2` | 32K | 1024 | 120K |
+| `voyage-law-2` | 16K | 1024 | 120K |
 
-- `voyage-2` - Latest and most capable model
-- `voyage-large-2` - Larger model for maximum performance
-- `voyage-code-2` - Optimized for code and technical content
-- `voyage-lite-02-instruct` - Lightweight instruction-following model
+The first eight models support the `outputDimension` values above. The contextualized models `voyage-context-4` and `voyage-context-3` are supported too: each input is one document that is chunked on the server side, so a document has to fit in one chunk of 32K tokens. Older models such as `voyage-large-2` still work.
 
-Check the [Voyage AI documentation](https://docs.voyageai.com/embeddings/) for the complete list of available models and their specifications.
+Check the [Voyage AI documentation](https://docs.voyageai.com/docs/embeddings) for the complete list of available models and their specifications.
+
+## Batching
+
+Requests are split by the number of tokens (counted with the `voyageai` SDK) and by the limit of 1000 inputs per request. The embeddings are returned in the order of the inputs. The SDK tokenizer loads the tokenizer of the model from the Hugging Face Hub through `@huggingface/transformers`, which is why it is a dependency of this package. If the tokenizer cannot be loaded, `generate` fails with that error.
 
 ## Features
 

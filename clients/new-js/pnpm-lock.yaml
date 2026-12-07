@@ -635,12 +635,15 @@ importers:
       '@chroma-core/ai-embeddings-common':
         specifier: workspace:^
         version: link:../common
+      '@huggingface/transformers':
+        specifier: ^3.8.0
+        version: 3.8.1
       chromadb:
         specifier: workspace:^
         version: link:../../chromadb
       voyageai:
-        specifier: ^0.0.4
-        version: 0.0.4
+        specifier: ^0.6.1
+        version: 0.6.1(@huggingface/transformers@3.8.1)(onnxruntime-node@1.21.0)
     devDependencies:
       '@jest/globals':
         specifier: ^29.7.0
@@ -1313,11 +1316,18 @@ packages:
     resolution: {integrity: sha512-yUZLld4lrM9iFxHCwFQ7D1HW2MWMwSbeB7WzWqFYDWK+rEb+WldkLdAJxUPOmgICMHZLzZGVcVjFh3w/YGubng==}
     engines: {node: '>=18'}
 
+  '@huggingface/jinja@0.5.13':
+    resolution: {integrity: sha512-jM17MqFily1iyT/1LD3r5w8/CZiyapVB0+7vOw48PfVtzyKsXStmHE4jVTyDAD05Tqv3un1xrS9ILUU1ugQAYQ==}
+    engines: {node: '>=18'}
+
   '@huggingface/transformers@3.5.1':
     resolution: {integrity: sha512-qWsPoJMBPYcrGuzRMVL//3dwcLXED9r+j+Hzw+hZpBfrMPdyq57ehNs7lew0D34Paj0DO0E0kZQjOZcIVN17hQ==}
 
   '@huggingface/transformers@3.7.6':
     resolution: {integrity: sha512-OYlIRY8vj8r/pNx2CdXcDHz4KqpEC+bUMKzdVW5Dx//gp4XRmK+/g8as0h3cssRQYT0vG1A6VCfZy8SV0F4RDQ==}
+
+  '@huggingface/transformers@3.8.1':
+    resolution: {integrity: sha512-tsTk4zVjImqdqjS8/AOZg2yNLd1z9S5v+7oUPpXaasDRwEDhB+xnglK1k5cad26lL5/ZIaeREgWWy0bs9y9pPA==}
 
   '@img/sharp-darwin-arm64@0.34.1':
     resolution: {integrity: sha512-pn44xgBtgpEbZsu+lWf2KNb6OAf70X68k+yk69Ic2Xz11zHR/w24/U49XT7AeRwJ0Px+mhALhU5LPci1Aymk7A==}
@@ -4615,8 +4625,20 @@ packages:
   varint@5.0.2:
     resolution: {integrity: sha512-lKxKYG6H03yCZUpAGOPOsMcGxd1RHCu1iKvEHYDPmTyq2HueGhD73ssNBqqQWfvYs04G9iUFRvmAVLW20Jw6ow==}
 
-  voyageai@0.0.4:
-    resolution: {integrity: sha512-eHSwflQdhByXpudW49LNEjJr1cpz9GmTFADiGr+b5TgwNgewiRjJrgDS3X/s1wExCdAUXW+az1DrF9pfHrPyyA==}
+  voyageai@0.6.1:
+    resolution: {integrity: sha512-e/rzDXMUnlhE916Mlj92VEqnLAmh9uH38+/YQ8vMfobA2lDywH+5nQ8f0Xa2VyxhJa4GHM54vLuSKGOVHAeuyA==}
+    engines: {node: '>=18.0.0'}
+    peerDependencies:
+      '@huggingface/transformers': ^3.8.0 || ^4.0.0
+      node-llama-cpp: ^3.22.3
+      onnxruntime-node: '>=1.17.0'
+    peerDependenciesMeta:
+      '@huggingface/transformers':
+        optional: true
+      node-llama-cpp:
+        optional: true
+      onnxruntime-node:
+        optional: true
 
   wait-on@8.0.3:
     resolution: {integrity: sha512-nQFqAFzZDeRxsu7S3C7LbuxslHhk+gnJZHyethuGKAn2IVleIbTB9I3vJSQiSR+DifUqmdzfPMoMPJfLqMF2vw==}
@@ -5542,6 +5564,8 @@ snapshots:
 
   '@huggingface/jinja@0.5.1': {}
 
+  '@huggingface/jinja@0.5.13': {}
+
   '@huggingface/transformers@3.5.1':
     dependencies:
       '@huggingface/jinja': 0.4.1
@@ -5552,6 +5576,13 @@ snapshots:
   '@huggingface/transformers@3.7.6':
     dependencies:
       '@huggingface/jinja': 0.5.1
+      onnxruntime-node: 1.21.0
+      onnxruntime-web: 1.22.0-dev.20250409-89f8206ba4
+      sharp: 0.34.1
+
+  '@huggingface/transformers@3.8.1':
+    dependencies:
+      '@huggingface/jinja': 0.5.13
       onnxruntime-node: 1.21.0
       onnxruntime-web: 1.22.0-dev.20250409-89f8206ba4
       sharp: 0.34.1
@@ -9469,15 +9500,12 @@ snapshots:
 
   varint@5.0.2: {}
 
-  voyageai@0.0.4:
+  voyageai@0.6.1(@huggingface/transformers@3.8.1)(onnxruntime-node@1.21.0):
     dependencies:
-      form-data: 4.0.2
-      formdata-node: 6.0.3
-      js-base64: 3.7.2
       node-fetch: 2.7.0
-      qs: 6.11.2
-      readable-stream: 4.7.0
-      url-join: 4.0.1
+    optionalDependencies:
+      '@huggingface/transformers': 3.8.1
+      onnxruntime-node: 1.21.0
     transitivePeerDependencies:
       - encoding
 
